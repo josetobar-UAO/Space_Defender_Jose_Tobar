@@ -1,4 +1,4 @@
-# bullet.py - Proyectil del jugador
+#Proyectil del jugador
 
 import pygame
 from config import *

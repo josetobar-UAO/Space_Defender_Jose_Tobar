@@ -6,6 +6,7 @@ from player import Player
 from bullet import Bullet
 from enemigos import Enemy, FastEnemy, TankEnemy
 from config import *
+import audio
 from utils import (
     draw_text,
     draw_lives,
@@ -38,20 +39,18 @@ class Game:
         except Exception:
             self.background = None
 
-    # ACCIONES
-
+    #ACCIONES DEL JUGADOE
     def shoot(self):
         bullet = Bullet(self.player.rect.centerx, self.player.rect.top)
         self.bullets.append(bullet)
 
-    # ENEMIGOS
+    #GENERA ENEMIGOS
 
     def _spawn_interval(self):
-        """El intervalo de aparición disminuye con el nivel."""
         return max(20, 60 - self.level * 5)
 
     def spawn_enemy(self):
-        """Elige el tipo de enemigo según el nivel y azar."""
+        #ELECCION DE ENEMIGOS AL AZAR
         roll = random.random()
         if self.level >= 3 and roll < 0.15:
             self.enemies.append(TankEnemy())
@@ -60,16 +59,16 @@ class Game:
         else:
             self.enemies.append(Enemy())
 
-    # NIVELES 
-
+    #NIVEL
     def _update_level(self):
         new_level = 1 + self.score // 200
         if new_level > self.level:
             self.level = new_level
 
-    # REFRESCO
+    # ACTU
 
     def update(self):
+        #Actualiza todos los objetos del juego.
         self.player.move()
 
         for b in self.bullets:
@@ -84,10 +83,14 @@ class Game:
         self.enemies = remove_offscreen(self.enemies)
 
         # Colisiones bala-enemigo
-        self.score += check_bullet_enemy_collisions(self.bullets, self.enemies)
+        points = check_bullet_enemy_collisions(self.bullets, self.enemies)
+        if points:
+            audio.play_sfx("explode")
+        self.score += points
 
         # Colisión enemigo-jugador
         if check_enemy_player_collisions(self.enemies, self.player):
+            audio.play_sfx("lose_life")
             self.lives -= 1
 
         self._update_level()
@@ -102,13 +105,11 @@ class Game:
         return self.lives <= 0
 
     def finish(self):
-        """Llama al guardar puntaje al terminar."""
+        #GUARDA EL PUNTAJE
         self.new_record = save_highscore(self.score)
 
-    # DIBUJOS
-
+    #DIBUJAR
     def draw(self, screen):
-        """Dibuja todos los elementos del juego."""
         # Fondo
         if self.background:
             screen.blit(self.background, (0, 0))
@@ -126,6 +127,7 @@ class Game:
         self._draw_hud(screen)
 
     def _draw_hud(self, screen):
+        #Dibujamos score, vidas, nivel.
         draw_text(screen, f"Puntos: {self.score}", 26, 10, 10, WHITE)
         draw_text(screen, f"Nivel: {self.level}", 26, WIDTH - 130, 10, YELLOW)
 
@@ -133,10 +135,8 @@ class Game:
         draw_text(screen, "Vidas:", 22, 10, 50, WHITE)
         draw_lives(screen, self.lives, self.player.life_icon, x=80, y=48)
 
-    # RESET
-
+    #RESTEO
     def reset(self):
-        """Reinicia el juego para una nueva partida."""
         self.bullets     = []
         self.enemies     = []
         self.score       = 0

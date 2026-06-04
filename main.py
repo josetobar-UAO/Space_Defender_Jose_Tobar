@@ -1,10 +1,11 @@
-# main.py - Punto de entrada del juego Space Defender
+#Punto de entrada del juego Space Defender
 
 import pygame
 import sys
 from config import *
-from menu import init, draw_main_menu, draw_instructions, draw_pause, draw_game_over
+from menu import init as menu_init, draw_main_menu, draw_instructions, draw_pause, draw_game_over
 from game import Game
+import audio
 
 
 def main():
@@ -13,9 +14,11 @@ def main():
     pygame.display.set_caption(TITLE)
     clock = pygame.time.Clock()
 
-    init()   # inicializa menú (estrellas, etc.)
+    menu_init()   # inicializa menú 
+    audio.init()  # inicializa mixer
+    audio.play_music("menu")
 
-    # ── Estados ──────────────────────────────────────────────────────────
+    # ESTADOS
     MENU         = "menu"
     INSTRUCTIONS = "instructions"
     PLAYING      = "playing"
@@ -25,7 +28,6 @@ def main():
     state = MENU
     game  = Game()
 
-    # Bucle principal
     while True:
         clock.tick(FPS)
 
@@ -36,10 +38,11 @@ def main():
 
             if event.type == pygame.KEYDOWN:
 
-                # Menú principal
+                #Menú principal 
                 if state == MENU:
                     if event.key == pygame.K_RETURN:
                         game.reset()
+                        audio.play_music("game")
                         state = PLAYING
                     elif event.key == pygame.K_i:
                         state = INSTRUCTIONS
@@ -47,36 +50,43 @@ def main():
                         pygame.quit()
                         sys.exit()
 
-                # Instrucciones 
+                #Instrucciones
                 elif state == INSTRUCTIONS:
                     if event.key in (pygame.K_RETURN, pygame.K_ESCAPE):
                         state = MENU
 
-                # Jugando
+                #Jugando 
                 elif state == PLAYING:
                     if event.key == pygame.K_SPACE:
                         game.shoot()
+                        audio.play_sfx("shoot")
                     elif event.key == pygame.K_p:
+                        audio.pause_music()
                         state = PAUSED
                     elif event.key == pygame.K_ESCAPE:
+                        audio.play_music("menu")
                         state = MENU
 
-                # Pausa
+                #Pausa 
                 elif state == PAUSED:
                     if event.key == pygame.K_p:
+                        audio.resume_music()
                         state = PLAYING
                     elif event.key == pygame.K_ESCAPE:
+                        audio.play_music("menu")
                         state = MENU
 
-                # Game Over
+                #Game Over 
                 elif state == GAME_OVER:
                     if event.key == pygame.K_RETURN:
                         game.reset()
+                        audio.play_music("game")
                         state = PLAYING
                     elif event.key == pygame.K_ESCAPE:
+                        audio.play_music("menu")
                         state = MENU
 
-        # Dibujo según estado
+        # Lógica según estado
         if state == MENU:
             draw_main_menu(screen)
 
@@ -89,12 +99,13 @@ def main():
 
             if game.is_game_over():
                 game.finish()
+                audio.play_music("game_over", loop=0)  # game over suena una sola vez
                 state = GAME_OVER
 
             pygame.display.flip()
 
         elif state == PAUSED:
-            game.draw(screen)          # fondo del juego detrás
+            game.draw(screen)
             draw_pause(screen)
 
         elif state == GAME_OVER:

@@ -1,4 +1,4 @@
-# config.py - Configuración global del juego
+#Configuración global del juego
 
 # Pantalla
 WIDTH = 800
